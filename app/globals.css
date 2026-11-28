@@ -164,6 +164,7 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
 .file-row .file-card { flex: 0 0 auto; width: auto; cursor: zoom-in; padding: 0; overflow: hidden; }
 .file-row .file-card:hover { border-color: var(--teal); }
 .file-thumbnail { position: relative; overflow: hidden; width: 52px; height: 52px; }
+.file-thumbnail-media { width: 120px; height: 120px; }
 .file-thumbnail img, .file-thumbnail video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .file-thumbnail video { visibility: hidden; }
 .file-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: #596c62; font-size: 11px; }
@@ -178,6 +179,7 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
 .file-row-actions small[role="alert"] { flex-basis: 100%; text-align: right; }
 @media (max-width: 600px) {
   .file-thumbnail { width: 42px; height: 42px; }
+  .file-thumbnail-media { width: 84px; height: 84px; }
   .file-row { gap: 7px; }
   .file-row-actions { max-width: 82px; }
 }
