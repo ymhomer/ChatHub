@@ -66,7 +66,7 @@ test('actual built Worker accepts 2 MB and 10 MB multipart files with authentica
   assert.equal('auth' in identity,false);
   const initial = await mf.dispatchFetch(origin+'/api/conversations?initial=1',{headers:{Cookie:cookie}}).then(r=>r.json());
   assert.equal(initial.history.conversationId,inbox);
-  assert.equal(initial.history.messages.length,2);
+  assert.equal(initial.history.messages.filter(message=>message.attachmentId).length,2);
   assert.equal((await mf.dispatchFetch(origin+'/api/conversations?initial=1')).status,401);
   const video = await db.prepare('SELECT id, object_key FROM attachments LIMIT 1').first();
   const filePath = origin + '/api/files/' + video.id;

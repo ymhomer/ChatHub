@@ -8,19 +8,19 @@ const source = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8')
 const start = source.indexOf('  useEffect(() => {\n    if (!user) return;');
 const end = source.indexOf('  useEffect(()=>{\n    if(searching)return;', start);
 const compiled = (await transform(source.slice(start, end), { loader: 'tsx' })).code;
-function setup(selected = 'space-a') {
+function setup(selected = 'space-a', initialHistory = { current: '' }) {
   let cleanup; const pending = []; const updates = []; const timers = [];
   const events = new Map();
   const doc = { hidden: false, addEventListener: (k, fn) => events.set(k, fn), removeEventListener: k => events.delete(k) };
   const win = { addEventListener: (k, fn) => events.set(k, fn), removeEventListener: k => events.delete(k) };
-  const effect = new Function('useEffect','user','selected','refreshVersion','fetch','document','window','setTimeout','clearTimeout','setConversations','setSelected','setMessages','setSyncError', compiled);
+  const effect = new Function('useEffect','user','selected','refreshVersion','fetch','document','window','setTimeout','clearTimeout','setConversations','setSelected','setMessages','setSyncError','initialHistory','setHistoryLoading', compiled);
   effect(fn => { cleanup = fn(); }, { id: 'user' }, selected, 0,
     (url, options) => new Promise(resolve => pending.push({ url, options, resolve })), doc, win,
     fn => { timers.push(fn); return timers.length; }, () => {},
-    value => updates.push(['spaces', value]), () => {}, value => updates.push(['messages', value]), value => updates.push(['error', value]));
-  const respond = async (ok = true) => {
+    value => updates.push(['spaces', value]), () => {}, value => updates.push(['messages', value]), value => updates.push(['error', value]), initialHistory, () => {});
+  const respond = async (ok = true, spaces = { conversations: [{ id: selected }] }) => {
     const batch = pending.splice(0);
-    for (const request of batch) request.resolve({ ok, json: async () => request.url.includes('/messages') ? { messages: [{ id: 'from-phone' }] } : { conversations: [{ id: selected }] } });
+    for (const request of batch) request.resolve({ ok, json: async () => request.url.includes('/messages') ? { messages: [{ id: 'from-phone' }] } : spaces });
     await new Promise(resolve => setImmediate(resolve));
   };
   return { pending, updates, timers, events, doc, respond, cleanup: () => cleanup() };
@@ -48,4 +48,20 @@ test('failed sync retains history, reports failure and retries; hidden tab resum
   s.doc.hidden = true; s.timers.at(-1)(); assert.equal(s.pending.length, 0);
   s.doc.hidden = false; s.events.get('visibilitychange')(); assert.equal(s.pending.length, 2);
   await s.respond(); assert.deepEqual(s.updates.at(-1), ['error', '']); s.cleanup();
+});
+
+test('initial history is loaded with spaces and avoids an immediate duplicate poll', async () => {
+  const initialHistory = { current: '' };
+  const initial = setup('', initialHistory);
+  assert.deepEqual(initial.pending.map(request => request.url), ['/api/conversations?initial=1']);
+  const messages = [{ id:'from-inbox' }];
+  await initial.respond(true, { conversations:[{ id:'space-a' }], history:{ conversationId:'space-a', messages } });
+  assert.deepEqual(initial.updates.find(update => update[0] === 'messages'), ['messages', messages]);
+  assert.equal(initialHistory.current, 'space-a');
+  initial.cleanup();
+  const selected = setup('space-a', initialHistory);
+  assert.equal(selected.pending.length, 0);
+  selected.timers.at(-1)();
+  assert.equal(selected.pending.length, 2);
+  selected.cleanup();
 });
