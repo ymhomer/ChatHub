@@ -50,17 +50,14 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
 .space-guide small { font-size:11px; line-height:1.6; display:block; }
 .list-footer .chat-account-link { width:100%; }
 .organizer-shell .message-area { padding:28px clamp(18px,5vw,76px); background-size:24px 24px; }
-.saved-stack { display:grid; gap:16px; max-width:800px; margin:auto; }
-.saved-item { min-width:0; padding:18px 20px 12px; background:white; border:1px solid #dce7df; border-radius:16px; box-shadow:0 3px 12px #23463104; overflow-wrap:anywhere; }
+.saved-stack { display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; width:min(100%, 680px); margin:auto; }
+.saved-item { min-width:0; padding:8px 10px; background:white; border:1px solid #dce7df; border-radius:12px; box-shadow:0 3px 12px #23463104; overflow-wrap:anywhere; }
 .item-body { margin:0 0 12px; white-space:pre-wrap; font-size:14px; line-height:1.7; }
 .item-body a { color:var(--teal); text-decoration:underline; }
 .item-caption { margin:12px 0; font-size:13px; color:#526b5d; white-space:pre-wrap; line-height:1.65; }
 .item-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .item-tags button,.type-tag { border:0; border-radius:6px; padding:4px 7px; background:#edf6f0; color:#386b54; font-size:11px; }
 .type-tag { background:#f0f2f0; color:#7b877f; }
-.item-footer { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-top:13px; color:#8b988f; font-size:10px; }
-.item-footer button { display:flex; align-items:center; gap:4px; border:0; background:transparent; color:#6b8274; font-size:11px; padding:4px 0; }
-.item-footer svg { width:12px; height:12px; }
 .saved-item .file-card { min-width:0; text-decoration:none; }
 .source-link { display:block; border:0; color:var(--teal); background:transparent; font-size:11px; margin-bottom:10px; padding:0; }
 .empty-space { display:grid; justify-items:center; text-align:center; margin:12vh auto 8vh; max-width:350px; color:#7c8b80; }
@@ -115,7 +112,6 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
  .organizer-shell .chat-header .chat-title { min-width:0; }
  .organizer-shell .chat-header .chat-title small { font-size:10px; }
  .organizer-shell .message-area { padding:18px 12px; }
- .saved-item { padding:14px 14px 10px; }
  .capture-details { grid-template-columns:1fr; gap:10px; }
  .composer-bottom small { display:none; }
  .command-menu > button { grid-template-columns:105px minmax(0,1fr); padding:10px 8px; }
@@ -158,8 +154,8 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
   gap: 12px; border: 2px dashed var(--teal); border-radius: 18px; background: #ecfaf3ee; color: var(--teal-dark);
   font-size: 18px; font-weight: 700; pointer-events: none;
 }
-.saved-stack:has(> .saved-file) { gap: 8px; }
-.saved-file { width: min(100%, 680px); justify-self: center; margin-inline: auto; padding: 8px 10px; border-radius: 12px; }
+.note-content { flex: 1; min-width: 0; }
+.note-content .item-body, .note-content .item-caption { margin: 0 0 4px; }
 .file-row { display: flex; align-items: center; gap: 10px; }
 .file-row .file-card { flex: 0 0 auto; width: auto; cursor: zoom-in; padding: 0; overflow: hidden; }
 .file-row .file-card:hover { border-color: var(--teal); }

@@ -4,7 +4,7 @@ import { backendFetch as fetch, appPath } from "@/lib/site-urls";
 
 import { type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
-import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Pencil, Trash2, Share2, Terminal, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Copy, FileType, Pencil, Trash2, Share2, Terminal, X } from "lucide-react";
 import { uploadMessage, type UploadState } from "@/lib/upload";
 import { filePreview, fileUrl } from "@/lib/file-preview";
 import { FileDownload, FilePreview, MediaTile, type PreviewFile } from "@/components/file-preview";
@@ -59,10 +59,12 @@ function MessageCard({ message, edit, open, search, inspect, manage, save, chat,
     {createdAt.toLocaleString('en-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
   </time>;
   const tags = <div className="item-tags">{message.typeTags.map(type=><span className="type-tag" key={type}>{TYPE_LABELS[type]}</span>)}{message.tags.map(tag=><button key={tag} onClick={()=>search(tag)}>#{tag}</button>)}</div>;
-  return <article className={message.attachmentId ? 'saved-item saved-file' : 'saved-item'} id={`item-${message.id}`}>
+  const body = <p className="item-body">{message.body.split(/(https?:\/\/[^\s<>]+)/gi).map((part,i) => /^https?:\/\//i.test(part) ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>;
+  const editAction = canEdit && <button type="button" className="icon-button" title="Edit caption and tags" aria-label="Edit caption and tags" onClick={edit}><Settings2 /></button>;
+  return <article className="saved-item" id={`item-${message.id}`}>
     {chat && <strong className="chat-sender">{message.senderName}</strong>}
     {open && <button className="source-link" onClick={open}>{message.spaceTitle} ↗</button>}
-    {message.body && <p className="item-body">{message.body.split(/(https?:\/\/[^\s<>]+)/gi).map((part,i) => /^https?:\/\//i.test(part) ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
+    {message.attachmentId && message.body && body}
     {message.attachmentId && <div className="file-row">
       {selection}
       <button type="button" className="file-card" onClick={inspect} aria-label={`Preview ${name}`} title={name}>
@@ -84,21 +86,24 @@ function MessageCard({ message, edit, open, search, inspect, manage, save, chat,
           {share && <button type="button" className="icon-button" title="Share download" aria-label="Share download" onClick={share}><Share2 /></button>}
           <button type="button" className="icon-button" title="Rename" aria-label="Rename" onClick={() => manage('rename')}><Pencil /></button>
         </>}
-        {canEdit && <button type="button" className="icon-button" title="Edit caption and tags" aria-label="Edit caption and tags" onClick={edit}><Settings2 /></button>}
+        {editAction}
         {save && <button type="button" className="icon-button" title="Save to Inbox" aria-label="Save to Inbox" onClick={save}><Inbox /></button>}
         {message.canManageFile && <button type="button" className="icon-button file-delete" title="Delete" aria-label="Delete" onClick={() => manage('delete')}><Trash2 /></button>}
       </div>
     </div>}
-    {(copyText || asText || deleteText) && <div className="file-actions">
-      {copyText && <button onClick={copyText}>Copy text</button>}
-      {asText && <button onClick={asText}>Convert to TXT</button>}
-      {deleteText && <button onClick={deleteText}>Delete</button>}
+    {!message.attachmentId && <div className="file-row">
+      <div className="note-content">
+        {message.body && body}
+        {message.caption && <p className="item-caption">{message.caption}</p>}
+        <div className="file-meta">{timestamp}{tags}</div>
+      </div>
+      {(copyText || asText || deleteText || canEdit) && <div className="file-row-actions">
+        {copyText && <button type="button" className="icon-button" title="Copy text" aria-label="Copy text" onClick={copyText}><Copy /></button>}
+        {asText && <button type="button" className="icon-button" title="Convert to TXT" aria-label="Convert to TXT" onClick={asText}><FileType /></button>}
+        {editAction}
+        {deleteText && <button type="button" className="icon-button file-delete" title="Delete" aria-label="Delete" onClick={deleteText}><Trash2 /></button>}
+      </div>}
     </div>}
-    {!message.attachmentId && <>
-      {message.caption && <p className="item-caption">{message.caption}</p>}
-      {tags}
-      <footer className="item-footer">{timestamp}{canEdit && <button aria-label="Edit caption and tags" onClick={edit}><Settings2 /> Caption & tags</button>}</footer>
-    </>}
   </article>;
 }
 
