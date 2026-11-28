@@ -4,7 +4,7 @@ import { backendFetch as fetch } from "@/lib/site-urls";
 
 import { type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode, lazy, Suspense, useEffect, useRef, useState } from "react";
 
-import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Copy, FileType, Pencil, Trash2, Share2, FolderUp, ListChecks, Info, ShieldCheck, Terminal, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings, Settings2, Copy, FileType, Pencil, Trash2, Share2, FolderUp, ListChecks, Info, ShieldCheck, Terminal, X } from "lucide-react";
 import { uploadMessage, type UploadState } from "@/lib/upload";
 import { filePreview, fileUrl } from "@/lib/file-preview";
 import { FileDownload, FilePreview, MediaTile, type PreviewFile } from "@/components/file-preview";
@@ -252,8 +252,21 @@ export default function Home() {
   }, [user, selected, refreshVersion]);
   useEffect(()=>{
     if(searching)return;
-    if(targetItem.current&&messages.some(m=>m.id===targetItem.current)){document.getElementById(`item-${targetItem.current}`)?.scrollIntoView({block:'center'});targetItem.current=null;}
-    else if(follow.current && !['picture','video'].includes(conversations.find(s=>s.id===selected)?.kind ?? ''))endRef.current?.scrollIntoView({block:'end'});
+    const list = endRef.current?.parentElement;
+    if (!list) return;
+    if (targetItem.current) {
+      const item = document.getElementById(`item-${targetItem.current}`);
+      if (item && list.contains(item)) {
+        const bounds = item.getBoundingClientRect();
+        const viewport = list.getBoundingClientRect();
+        list.scrollTop += bounds.top - viewport.top - (list.clientHeight - bounds.height) / 2;
+        targetItem.current = null;
+        return;
+      }
+    }
+    if (follow.current && !['picture','video'].includes(conversations.find(s=>s.id===selected)?.kind ?? '')) {
+      list.scrollTop = list.scrollHeight;
+    }
   },[messages,searching]);
   useEffect(()=>{
     if(!searching || !user)return;
@@ -666,12 +679,11 @@ export default function Home() {
           <span className="workspace-avatar"><FolderUp/></span><span className="conversation-copy"><strong>Temporary Transfers</strong><small>Share large files</small></span>
         </button>{conversations.map(space=>{const Icon=icons[space.kind]??Inbox;return <button className={`conversation-row ${space.id===selected&&!searching?'selected':''}`} aria-current={space.id===selected&&!searching?'page':undefined} key={space.id} disabled={Boolean(upload)} onClick={()=>selectSpace(space.id)}><span className="workspace-avatar"><Icon/></span><span className="conversation-copy"><strong>{space.title}</strong><small>{space.kind==='default'?'Capture & run commands':space.kind==='archive'?'Existing saved content':'Organized content'}</small></span><span className="space-count">{space.count}</span></button>;})}</nav>}
       {section==='files'&&<div className="space-guide"><Terminal/><p>Capture in Inbox.<br/>Type <b>/</b> to organize or search.</p><small>Type spaces appear when you move content.</small></div>}
-      <div className="list-footer"><button type="button" className="chat-account-link" onClick={() => openSettings("account")}><Settings2/> Settings</button></div>
     </aside>
     <section className="chat-pane" onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrag} onPaste={paste}>
       {dragging && writable && !searching && <div className="file-drop-overlay"><Paperclip /> Drop files to attach</div>}
       <div className="files-pane-header">
-      <header className="chat-header"><button className="icon-button spaces-toggle" aria-label={chatCount ? `Open navigation · ${chatCount} unread` : "Open navigation"} onClick={()=>setMobileNav(true)}><Menu/>{chatCount>0&&<span className="mobile-unread"/>}</button><span className="workspace-avatar">{searching?<Search/>:<Inbox/>}</span><span className="chat-title"><strong>{searching?'Search all spaces':section==='chats'?(direct?.name ?? 'Chats'):(active?.title??'Loading…')}</strong><small>{syncError || (searching?'Find your saved content':section==='chats'?'Private conversations':writable?'Your capture space':'Saved content · no message input')}</small></span>{section==='files' && inbox && <button className="icon-button" aria-label="Manage sharing" title="Manage sharing" disabled={busy} onClick={() => openShare()}><LinkIcon/></button>}{section==='files'&&<button className="icon-button" aria-label={searching?'Close search':'Search all spaces'} onClick={()=>searching?setSearching(false):openSearch()}>{searching?<X/>:<Search/>}</button>}<button type="button" className="icon-button" title="Settings" aria-label="Settings" onClick={() => openSettings("account")}><Settings2/></button></header>
+      <header className="chat-header"><button className="icon-button spaces-toggle" aria-label={chatCount ? `Open navigation · ${chatCount} unread` : "Open navigation"} onClick={()=>setMobileNav(true)}><Menu/>{chatCount>0&&<span className="mobile-unread"/>}</button><span className="workspace-avatar">{searching?<Search/>:<Inbox/>}</span><span className="chat-title"><strong>{searching?'Search all spaces':section==='chats'?(direct?.name ?? 'Chats'):(active?.title??'Loading…')}</strong><small>{syncError || (searching?'Find your saved content':section==='chats'?'Private conversations':writable?'Your capture space':'Saved content · no message input')}</small></span>{section==='files' && inbox && <button className="icon-button" aria-label="Manage sharing" title="Manage sharing" disabled={busy} onClick={() => openShare()}><LinkIcon/></button>}{section==='files'&&<button className="icon-button" aria-label={searching?'Close search':'Search all spaces'} onClick={()=>searching?setSearching(false):openSearch()}>{searching?<X/>:<Search/>}</button>}<button type="button" className="icon-button" title="Settings" aria-label="Settings" onClick={() => openSettings("account")}><Settings/></button></header>
       {section === 'files' && <div className="share-selection-bar">
         {selectingFiles ? <>
           <span className="file-selection-hint">Drag to select</span>

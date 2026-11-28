@@ -111,7 +111,7 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
  .organizer-shell .chat-header .chat-title strong { max-width:none; }
  .organizer-shell .chat-header .chat-title { min-width:0; }
  .organizer-shell .chat-header .chat-title small { font-size:10px; }
- .organizer-shell .message-area { padding:18px 12px; }
+ .organizer-shell .message-area { padding:18px 12px; overscroll-behavior-y:contain; }
  .capture-details { grid-template-columns:1fr; gap:10px; }
  .composer-bottom small { display:none; }
  .command-menu > button { grid-template-columns:105px minmax(0,1fr); padding:10px 8px; }
@@ -137,8 +137,8 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
 .upload-status progress { width:100%; height:6px; accent-color:var(--teal); }
 .composer-error { padding:10px 12px; border:1px solid #e6c2bf; border-radius:10px; background:#fff4f2; overflow-wrap:anywhere; font-size:12px; line-height:1.6; }
 @media(max-width:690px){
- .organizer-shell { width:100%; max-width:100vw; min-height:0; height:100dvh; }
- .organizer-shell .chat-pane { width:100%; min-width:0; height:100dvh; grid-template-columns:minmax(0,1fr); }
+ .organizer-shell { width:100%; max-width:100vw; min-height:0; height:100dvh; margin:0; border:0; border-radius:0; }
+ .organizer-shell .chat-pane { width:100%; min-width:0; height:100%; grid-template-columns:minmax(0,1fr); }
  .organizer-shell .composer-wrap { max-height:65dvh; overflow-y:auto; padding-bottom:max(12px,env(safe-area-inset-bottom)); }
  .capture-details input,.annotation-form input,.annotation-form textarea,.composer textarea { font-size:16px; }
  .composer textarea { height:44px; min-height:44px; line-height:24px; padding:10px 4px; }
