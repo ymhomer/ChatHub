@@ -1,46 +1,46 @@
 <div align="center">
   <h1>ChatHub</h1>
-  <p><strong>把筆記、連結和檔案先收進 Inbox，需要時再整理或分享。</strong></p>
-  <p>一個在電腦和手機瀏覽器都能使用的私人工作區。</p>
-  <p><a href="https://ymhomer.github.io/ChatHub/"><strong>開啟 ChatHub →</strong></a></p>
-  <p><a href="#快速開始">快速開始</a> · <a href="DEPLOYMENT.md">自行部署</a> · <a href="LICENSE">MIT License</a></p>
+  <p><strong>Save notes, links, and files in one private workspace.</strong></p>
+  <p>Capture on your phone, pick up on your computer, and share files when you need to.</p>
+  <p><a href="https://ymhomer.github.io/ChatHub/"><strong>Open ChatHub →</strong></a></p>
+  <p><a href="#quick-start">Quick start</a> · <a href="DEPLOYMENT.md">Self-hosting</a> · <a href="LICENSE">MIT License</a></p>
 </div>
 
-## 從 Inbox 開始
+## Start with Inbox
 
-在手機貼上一段文字，在電腦拖進一張截圖，或先存下等一下要用的連結。之後可加上說明和標籤，用搜尋找回內容，或從 Inbox 把它移到對應的分類空間。
+Paste a note, drop in a screenshot, or save a link for later. Add captions and tags to make things easier to find, or move items from Inbox into dedicated spaces.
 
 ```mermaid
 flowchart LR
-    Capture["貼上文字或上傳檔案"] --> Inbox["Inbox"]
-    Inbox --> Organize["分類與搜尋"]
-    Inbox --> Share["建立到期分享連結"]
+    Capture["Paste text or add files"] --> Inbox["Inbox"]
+    Inbox --> Organize["Organize and search"]
+    Inbox --> Share["Create an expiring share link"]
     Transfer["Temporary Transfers"] --> Share
 ```
 
-| 功能 | 可以怎麼用 |
+| Feature | What you can do |
 | --- | --- |
-| **Inbox 與搜尋** | 儲存筆記、連結、圖片、影片和附件。用檔名、說明或標籤搜尋，或把純文字轉成 TXT。 |
-| **檔案預覽與多選** | 點縮圖放大預覽。進入 **Select files** 後可勾選檔案，桌面也可用滑鼠跨畫面框選。一次最多分享 20 個檔案。 |
-| **Sharing** | 建立有期限的上傳或下載連結，在 **Settings → Sharing** 複製或撤銷連結。 |
-| **Temporary Transfers** | 建立臨時資料夾並上傳大檔，發布後取得限時下載連結。上限為每檔 1 GiB、每個資料夾 2 GiB。 |
-| **Chats** | 加入好友後可傳送私人訊息和附件，也可把收到的附件存回自己的 Inbox。 |
+| **Inbox and search** | Save notes, links, pictures, videos, and attachments. Search by filename, caption, or tag, and convert plain text to a TXT file. |
+| **Preview and file selection** | Click a thumbnail for a larger preview. Use **Select files** to check items individually or drag to select across the list on desktop. Share up to 20 files at once. |
+| **Sharing** | Create expiring upload or download links. Copy or revoke them in **Settings → Sharing**. |
+| **Temporary Transfers** | Upload large files to a temporary folder and publish an expiring download link. The limit is 1 GiB per file and 2 GiB per folder. |
+| **Chats** | Add friends, exchange private messages and attachments, and save received files to your Inbox. |
 
-## 快速開始
+## Quick start
 
-1. 開啟 [ChatHub 網頁版](https://ymhomer.github.io/ChatHub/)，用 Email 建立帳號或登入。註冊後請保存畫面上的 Recovery Codes，再進入主畫面。
-2. 在 **Files → Inbox** 輸入文字、貼上連結或加入檔案。一般附件每檔上限 10 MB，較大的檔案可使用 **Temporary Transfers**。
-3. 在輸入框鍵入 `/` 查看指令。例如 `/move picture` 將圖片移到 **Pictures**，`/search` 可搜尋所有空間。
-4. 從右上角齒輪打開 **Settings**，可管理帳號與 Passkey、分享連結，或在 **About ChatHub** 查看更新紀錄。
+1. Open [ChatHub](https://ymhomer.github.io/ChatHub/) and sign in or register with email. After registering, save your recovery codes before opening the workspace.
+2. In **Files → Inbox**, type a note, paste a link, or attach a file. Regular attachments are limited to 10 MB per file. Use **Temporary Transfers** for larger files.
+3. Type `/` in the composer to see available commands. Try `/move picture` to move images to **Pictures**, or `/search` to search across your spaces.
+4. Open the gear menu in the top-right corner to manage sign-in methods, passkeys, and share links, or read release notes under **About ChatHub**.
 
-明確建立分享連結後，持有該連結的人可依連結用途上傳或下載，直到到期或撤銷。分享前可在 **Settings → Sharing** 確認連結類型與到期時間。
+Anyone with an active share link can upload or download according to the link type. You can check the expiry or revoke the link in **Settings → Sharing**.
 
-## 自行部署
+## Self-hosting
 
-GitHub Pages 提供網頁介面，Cloudflare Workers 提供 API。D1 儲存帳號及訊息等資料，R2 儲存檔案。自行部署時請準備自己的 D1 資料庫與 R2 儲存桶。GitHub Actions 變數、Secrets 和部署順序見[部署指南](DEPLOYMENT.md)。
+GitHub Pages serves the frontend, and Cloudflare Workers serves the API. D1 stores account and message data, and R2 stores files. To run your own instance, provision a D1 database and an R2 bucket, then follow the [deployment guide](DEPLOYMENT.md) for GitHub Actions settings and secrets.
 
-## 授權與回報
+## License and feedback
 
-ChatHub 以 [MIT License](LICENSE) 發布。隨附的第三方程式碼保留其[原授權聲明](vendor/shadcn-tailwind-4.13.0.LICENSE.md)。
+ChatHub is released under the [MIT License](LICENSE). Bundled third-party code retains its [original license notice](vendor/shadcn-tailwind-4.13.0.LICENSE.md).
 
-[回報問題](https://github.com/ymhomer/ChatHub/issues) · [開啟 ChatHub](https://ymhomer.github.io/ChatHub/)
+[Report an issue](https://github.com/ymhomer/ChatHub/issues) · [Open ChatHub](https://ymhomer.github.io/ChatHub/)
