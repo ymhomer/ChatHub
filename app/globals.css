@@ -50,7 +50,7 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
 .space-guide small { font-size:11px; line-height:1.6; display:block; }
 .list-footer .chat-account-link { width:100%; }
 .organizer-shell .message-area { padding:28px clamp(18px,5vw,76px); background-size:24px 24px; }
-.saved-stack { display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; width:min(100%, 680px); margin:auto; }
+.saved-stack { display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; width:min(100%, 800px); margin-inline:auto 0; }
 .saved-item { min-width:0; padding:8px 10px; background:white; border:1px solid #dce7df; border-radius:12px; box-shadow:0 3px 12px #23463104; overflow-wrap:anywhere; }
 .item-body { margin:0 0 12px; white-space:pre-wrap; font-size:14px; line-height:1.7; }
 .item-body a { color:var(--teal); text-decoration:underline; }
@@ -154,6 +154,7 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
   gap: 12px; border: 2px dashed var(--teal); border-radius: 18px; background: #ecfaf3ee; color: var(--teal-dark);
   font-size: 18px; font-weight: 700; pointer-events: none;
 }
+.note-row > .file-row-actions { align-self: flex-start; position: sticky; top: 0; z-index: 1; background: white; }
 .note-content { flex: 1; min-width: 0; }
 .note-content .item-body, .note-content .item-caption { margin: 0 0 4px; }
 .file-row { display: flex; align-items: center; gap: 10px; }

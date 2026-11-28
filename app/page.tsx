@@ -91,7 +91,7 @@ function MessageCard({ message, edit, open, search, inspect, manage, save, chat,
         {message.canManageFile && <button type="button" className="icon-button file-delete" title="Delete" aria-label="Delete" onClick={() => manage('delete')}><Trash2 /></button>}
       </div>
     </div>}
-    {!message.attachmentId && <div className="file-row">
+    {!message.attachmentId && <div className="file-row note-row">
       <div className="note-content">
         {message.body && body}
         {message.caption && <p className="item-caption">{message.caption}</p>}

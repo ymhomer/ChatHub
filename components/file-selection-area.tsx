@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type PointerEvent, type ReactNode, type UIEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type UIEvent } from 'react';
 import { MAX_DOWNLOAD_FILES, type DownloadItem } from '@/lib/share-download';
 
 type Point = { x: number; y: number };
@@ -15,8 +15,37 @@ export function FileSelectionArea({ enabled, selected, onSelection, onScroll, ch
   children: ReactNode;
 }) {
   const gesture = useRef<Gesture | null>(null);
+  const scrollFrame = useRef(0);
   const suppressClick = useRef(false);
   const [box, setBox] = useState<Box | null>(null);
+
+  useEffect(() => () => {
+    cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = 0;
+    gesture.current = null;
+    setBox(null);
+  }, [enabled]);
+
+  function scrollAtEdge(area: HTMLDivElement) {
+    if (scrollFrame.current) return;
+    const step = () => {
+      scrollFrame.current = 0;
+      const active = gesture.current;
+      if (!active?.dragging) return;
+      const top = area.getBoundingClientRect().top + area.clientTop;
+      const edge = Math.min(56, area.clientHeight / 3);
+      const fromTop = active.client.y - top;
+      const fromBottom = area.clientHeight - fromTop;
+      const speed = edge > 0 ? Math.min(1, (edge - Math.min(fromTop, fromBottom)) / edge) : 0;
+      if (speed <= 0) return;
+      const direction = fromTop < fromBottom ? -1 : 1;
+      const previous = area.scrollTop;
+      area.scrollTop += direction * Math.ceil(20 * speed);
+      // The scroll event refreshes the selection using the new content coordinates.
+      if (area.scrollTop !== previous) scrollFrame.current = requestAnimationFrame(step);
+    };
+    scrollFrame.current = requestAnimationFrame(step);
+  }
 
   function contentPoint(area: HTMLDivElement, client: Point) {
     const rect = area.getBoundingClientRect();
@@ -30,8 +59,8 @@ export function FileSelectionArea({ enabled, selected, onSelection, onScroll, ch
     const end = contentPoint(area, active.client);
     const left = Math.min(active.start.x, end.x);
     const top = Math.min(active.start.y, end.y);
-    const right = Math.max(active.start.x, end.x);
-    const bottom = Math.max(active.start.y, end.y);
+    const right = Math.max(left + 1, active.start.x, end.x);
+    const bottom = Math.max(top + 1, active.start.y, end.y);
     const rect = area.getBoundingClientRect();
     const offsetX = rect.left - area.scrollLeft;
     const offsetY = rect.top - area.scrollTop;
@@ -74,12 +103,15 @@ export function FileSelectionArea({ enabled, selected, onSelection, onScroll, ch
     }
     active.client = client;
     refresh(event.currentTarget, active);
+    scrollAtEdge(event.currentTarget);
   }
 
   function finish(event: PointerEvent<HTMLDivElement>, cancelled = false) {
     const active = gesture.current;
     if (!active || active.pointer !== event.pointerId) return;
     gesture.current = null;
+    cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = 0;
     if (!active.dragging) return;
     if (cancelled) onSelection(active.initial);
     else {
