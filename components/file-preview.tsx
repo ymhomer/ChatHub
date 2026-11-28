@@ -49,7 +49,7 @@ export function FileDownload({ src, name, iconOnly = false }: { src: string; nam
   const className = iconOnly ? "icon-button" : "account-action file-download";
   const label = `Download ${name}`;
   const content = <><Download />{!iconOnly && (busy ? " Downloading…" : " Download")}</>;
-  if (!standalone) return <a className={className} aria-label={label} href={src}>{content}</a>;
+  if (!standalone) return <a className={className} aria-label={label} title={label} href={src}>{content}</a>;
   async function download() {
     setBusy(true);
     setError(false);
@@ -70,7 +70,7 @@ export function FileDownload({ src, name, iconOnly = false }: { src: string; nam
       setBusy(false);
     }
   }
-  return <><button type="button" className={className} aria-label={label} disabled={busy} onClick={() => void download()}>{content}</button>{error && <small role="alert">Download failed. Try again.</small>}</>;
+  return <><button type="button" className={className} aria-label={label} title={label} disabled={busy} onClick={() => void download()}>{content}</button>{error && <small role="alert">Download failed. Try again.</small>}</>;
 }
 
 export function MediaTile({ src, name, kind, open }: { src: string; name: string; kind: 'image' | 'video'; open: () => void }) {

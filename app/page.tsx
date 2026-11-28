@@ -4,10 +4,11 @@ import { backendFetch as fetch, appPath } from "@/lib/site-urls";
 
 import { type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
-import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Terminal, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Pencil, Trash2, Share2, Terminal, X } from "lucide-react";
 import { uploadMessage, type UploadState } from "@/lib/upload";
 import { filePreview, fileUrl } from "@/lib/file-preview";
 import { FileDownload, FilePreview, MediaTile, type PreviewFile } from "@/components/file-preview";
+import { FileThumbnail } from "@/components/file-thumbnail";
 import { FileSelectionArea } from "@/components/file-selection-area";
 import { TemporaryTransfers } from "@/components/temporary-transfers";
 import { ShareLinks } from "@/components/share-links";
@@ -51,26 +52,39 @@ function Modal({ title, children, close }: { title: string; children: ReactNode;
   }}><div className="dialog-heading"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={close}><X /></button></div>{children}</div></div>;
 }
 function MessageCard({ message, edit, open, search, inspect, manage, save, chat, asText, share, copyText, deleteText, selection }: { message: ChatMessage; edit: () => void; open?: () => void; search: (tag:string)=>void; inspect: () => void; manage: (action: FileAction["action"]) => void; save?: () => void; chat?: boolean; asText?: () => void; share?: () => void; copyText?: () => void; deleteText?: () => void; selection?: ReactNode }) {
-  const Icon = message.contentType?.startsWith('video/') ? Film : message.contentType?.startsWith('image/') ? ImageIcon : FileText;
+  const name = message.filename ?? 'Attachment';
+  const createdAt = new Date(message.createdAt.endsWith('Z') || /[+-]\d\d:\d\d$/.test(message.createdAt) ? message.createdAt : message.createdAt.replace(' ','T')+'Z');
+  const canEdit = !chat || message.canManageFile;
   return <article className="saved-item" id={`item-${message.id}`}>
     {chat && <strong className="chat-sender">{message.senderName}</strong>}
     {open && <button className="source-link" onClick={open}>{message.spaceTitle} ↗</button>}
     {message.body && <p className="item-body">{message.body.split(/(https?:\/\/[^\s<>]+)/gi).map((part,i) => /^https?:\/\//i.test(part) ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
     {message.attachmentId && <div className="file-row">
       {selection}
-      <button type="button" className="file-card" onClick={inspect}><span className="file-icon"><Icon /></span><span className="file-text"><strong>{message.filename}</strong><small>{((message.bytes ?? 0)/1024/1024).toFixed(2)} MB</small></span><span className="file-action">Preview</span></button>
-      <FileDownload src={fileUrl(message.attachmentId)} name={message.filename ?? "Attachment"} iconOnly />
+      <button type="button" className="file-card" onClick={inspect} aria-label={`Preview ${name}`} title={name}>
+        <FileThumbnail src={fileUrl(message.attachmentId, true)} kind={filePreview(message.contentType, name)?.kind}
+          bytes={message.bytes ?? 0} newest={createdAt.getTime()} />
+        <span className="file-text"><strong>{name}</strong><small>{((message.bytes ?? 0)/1024/1024).toFixed(2)} MB</small></span>
+      </button>
+      <div className="file-row-actions">
+        <FileDownload src={fileUrl(message.attachmentId)} name={name} iconOnly />
+        {message.canManageFile && <>
+          {share && <button type="button" className="icon-button" title="Share download" aria-label="Share download" onClick={share}><Share2 /></button>}
+          <button type="button" className="icon-button" title="Rename" aria-label="Rename" onClick={() => manage('rename')}><Pencil /></button>
+        </>}
+        {canEdit && <button type="button" className="icon-button" title="Edit caption and tags" aria-label="Edit caption and tags" onClick={edit}><Settings2 /></button>}
+        {save && <button type="button" className="icon-button" title="Save to Inbox" aria-label="Save to Inbox" onClick={save}><Inbox /></button>}
+        {message.canManageFile && <button type="button" className="icon-button file-delete" title="Delete" aria-label="Delete" onClick={() => manage('delete')}><Trash2 /></button>}
+      </div>
     </div>}
-    {message.attachmentId && message.canManageFile && <div className="file-actions"><button onClick={()=>manage('rename')}>Rename</button><button onClick={()=>manage('delete')}>Delete</button>{share && <button onClick={share}>Share download</button>}</div>}
     {(copyText || asText || deleteText) && <div className="file-actions">
       {copyText && <button onClick={copyText}>Copy text</button>}
       {asText && <button onClick={asText}>Convert to TXT</button>}
       {deleteText && <button onClick={deleteText}>Delete</button>}
     </div>}
-    {save && <div className="file-actions"><button onClick={save}>Save to Inbox</button></div>}
     {message.caption && <p className="item-caption">{message.caption}</p>}
     <div className="item-tags">{message.typeTags.map(type=><span className="type-tag" key={type}>{TYPE_LABELS[type]}</span>)}{message.tags.map(tag=><button key={tag} onClick={()=>search(tag)}>#{tag}</button>)}</div>
-    <footer className="item-footer"><time dateTime={message.createdAt}>{new Date(message.createdAt.endsWith('Z') || /[+-]\d\d:\d\d$/.test(message.createdAt) ? message.createdAt : message.createdAt.replace(' ','T')+'Z').toLocaleString('en-MY')}</time>{(!chat || message.canManageFile) && <button aria-label="Edit caption and tags" onClick={edit}><Settings2 /> Caption & tags</button>}</footer>
+    <footer className="item-footer"><time dateTime={message.createdAt}>{createdAt.toLocaleString('en-MY')}</time>{!message.attachmentId && canEdit && <button aria-label="Edit caption and tags" onClick={edit}><Settings2 /> Caption & tags</button>}</footer>
   </article>;
 }
 
