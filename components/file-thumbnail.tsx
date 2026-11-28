@@ -6,7 +6,7 @@ import { backendFetch } from "@/lib/site-urls";
 
 const maxThumbnailBytes = 5 * 1024 * 1024;
 const maxVideoBytes = 1024 * 1024;
-const thumbnailSize = 120;
+const thumbnailSize = 240;
 const pending = new Set<{ newest: number; load: () => Promise<void> }>();
 let active = 0;
 let frame = 0;
@@ -101,7 +101,7 @@ export function FileThumbnail({ src, kind, bytes, newest }: {
 
   const url = thumbnail?.source === src ? thumbnail.url : undefined;
   const Icon = kind === "image" ? ImageIcon : kind === "video" ? Film : FileText;
-  return <span ref={target} className="file-icon file-thumbnail" aria-hidden="true">
+  return <span ref={target} className={kind === "image" || kind === "video" ? "file-icon file-thumbnail file-thumbnail-media" : "file-icon file-thumbnail"} aria-hidden="true">
     <Icon />
     {url && (kind === "image" ? <img src={url} alt="" /> :
       <video src={`${url}#t=0.1`} preload="metadata" muted playsInline
