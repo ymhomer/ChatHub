@@ -313,3 +313,36 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
   .sharing-table th:last-child { width: 78px; }
   .sharing-actions .icon-button { width: 32px; height: 36px; padding: 7px; }
 }
+
+.organizer-dialog:has(.settings-layout) { width: min(900px, 100%); padding: 0; }
+.organizer-dialog:has(.settings-layout) > .dialog-heading { position: sticky; top: 0; z-index: 2; padding: 14px 22px; margin: 0; background: white; border-bottom: 1px solid var(--line); }
+.settings-layout { display: grid; grid-template-columns: 225px minmax(0, 1fr); min-height: min(510px, 65dvh); }
+.settings-sidebar { padding: 20px 12px; border-inline-end: 1px solid var(--line); background: #f4f8f5; }
+.settings-profile { display: flex; align-items: center; gap: 10px; margin: 0 4px 20px; overflow-wrap: anywhere; }
+.settings-profile .brand-mark { flex: none; }
+.settings-profile strong, .settings-profile small { display: block; }
+.settings-profile strong { font-size: 13px; }
+.settings-profile small { margin-top: 3px; color: #53645c; font-size: 11px; }
+.settings-sidebar nav { display: grid; gap: 4px; }
+.settings-sidebar nav button { display: flex; align-items: center; gap: 8px; padding: 9px; border: 0; border-radius: 8px; color: #315f4a; background: transparent; text-align: start; font-size: 13px; font-weight: 650; }
+.settings-sidebar nav button:hover, .settings-sidebar nav button[aria-pressed="true"] { background: #e0eee6; color: var(--teal-dark); }
+.settings-sidebar nav svg { width: 17px; height: 17px; flex: none; }
+.settings-content { min-width: 0; padding: 22px; }
+.settings-content h2, .account-security > h2 { margin: 0 0 10px; font-size: 19px; font-weight: 750; }
+.settings-about-brand { display: flex; align-items: center; gap: 12px; margin: 16px 0 24px; }
+.settings-about-brand p { margin: 2px 0 0; }
+.settings-about h3 { margin: 0 0 10px; font-weight: 750; }
+.settings-release { padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.settings-release h4 { margin: 0; font-size: 14px; font-weight: 700; }
+.settings-release ul { padding-inline-start: 18px; margin: 4px 0 0; list-style: disc; }
+.settings-release time, .settings-about > a { font-size: 12px; color: #426658; }
+.settings-about > a { text-decoration: underline; }
+.workspace-loading { margin: 24px auto; color: #53645c; text-align: center; font-size: 13px; }
+@media (max-width: 640px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-sidebar { padding: 10px; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .settings-profile { margin: 0 4px 8px; }
+  .settings-sidebar nav { display: flex; flex-wrap: wrap; }
+  .settings-sidebar nav button { font-size: 12px; padding: 7px; }
+  .settings-content { padding: 14px; }
+}

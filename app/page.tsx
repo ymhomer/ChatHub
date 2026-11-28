@@ -1,10 +1,10 @@
 "use client";
 
-import { backendFetch as fetch, appPath } from "@/lib/site-urls";
+import { backendFetch as fetch } from "@/lib/site-urls";
 
-import { type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode, lazy, Suspense, useEffect, useRef, useState } from "react";
 
-import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Copy, FileType, Pencil, Trash2, Share2, FolderUp, ListChecks, Terminal, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Copy, FileType, Pencil, Trash2, Share2, FolderUp, ListChecks, Info, ShieldCheck, Terminal, X } from "lucide-react";
 import { uploadMessage, type UploadState } from "@/lib/upload";
 import { filePreview, fileUrl } from "@/lib/file-preview";
 import { FileDownload, FilePreview, MediaTile, type PreviewFile } from "@/components/file-preview";
@@ -15,14 +15,17 @@ import { ShareLinks } from "@/components/share-links";
 import { nameClipboardImages } from "@/lib/clipboard-files";
 import { MAX_DOWNLOAD_FILES, type DownloadItem } from "@/lib/share-download";
 import { txtFilename } from "@/lib/txt";
-import Login from "@/components/login";
+import Login, { type User } from "@/components/login";
+import { AboutChatHub } from "@/components/about-chathub";
+
+const AccountSecurity = lazy(() => import("@/components/account-security"));
+type SettingsSection = "account" | "sharing" | "about";
 import { TYPE_LABELS, normalizeTags, parseCommand, type ChatMessage, type Space, type ContentType, type CommandPreview } from "@/lib/organizer";
 
 import type { SocialState } from "@/lib/social";
 
 type StagedFile = { file: File; id: string; src: string };
 type FileAction = { message: ChatMessage; action: "rename" | "delete" };
-type User = { id: string; displayName: string; email: string };
 const commands = [
   { text: '/move all', detail: 'Sort everything by type. Text-only notes stay here.' },
   { text: '/move video', detail: 'Move videos to Videos.' },
@@ -121,6 +124,8 @@ export default function Home() {
   const lastRead = useRef('');
   const drafts = useRef(new Map<string,{draft:string; files:StagedFile[]; caption:string; tags:string; details:boolean}>());
   const [checking,setChecking]=useState(true);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const initialHistory = useRef("");
   const [linkRequired,setLinkRequired]=useState(false);
   const [conversations,setConversations]=useState<Space[]>([]);
   const [selected,setSelected]=useState('');
@@ -138,6 +143,8 @@ export default function Home() {
   const [txtEditor, setTxtEditor] = useState<{ attachmentId: string; etag: string; text: string } | null>(null);
   const [txtConversion, setTxtConversion] = useState<ChatMessage|null>(null);
   const [shares, setShares] = useState<{ attachments: DownloadItem[] } | null>(null);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
+  const [accountVisited, setAccountVisited] = useState(false);
   const [sharingTab, setSharingTab] = useState<"links" | "transfers" | null>(null);
   const [transfersVisited, setTransfersVisited] = useState(false);
   const [selectingFiles, setSelectingFiles] = useState(false);
@@ -168,7 +175,34 @@ export default function Home() {
   const [results,setResults]=useState<ChatMessage[]>([]); const [hasMore,setHasMore]=useState(false); const [searchBusy,setSearchBusy]=useState(false); const [searchError,setSearchError]=useState('');
   const searchGeneration=useRef(0); const targetItem=useRef<string|null>(null);
   const fileInput=useRef<HTMLInputElement>(null); const draftInput=useRef<HTMLTextAreaElement>(null); const endRef=useRef<HTMLDivElement>(null); const follow=useRef(true);
-  useEffect(()=>{fetch('/api/me',{cache:'no-store'}).then(r=>r.json() as Promise<{signedIn:boolean;user:User;linkRequired?:boolean}>).then(data=>{if(data.signedIn)setUser(data.user);if(data.linkRequired)setLinkRequired(true);}).catch(()=>{}).finally(()=>setChecking(false));},[]);
+  async function checkSession(signal?: AbortSignal) {
+    try {
+      const response = await fetch('/api/me?basic=1', { cache: 'no-store', signal });
+      const data = await response.json() as { signedIn: boolean; user?: User; linkRequired?: boolean };
+      if (signal?.aborted) return;
+      if (data.signedIn && data.user) setUser(data.user);
+      setLinkRequired(Boolean(data.linkRequired));
+    } catch {
+      // Keep the sign-in form available if the session check fails.
+    } finally {
+      if (!signal?.aborted) setChecking(false);
+    }
+  }
+  useEffect(() => {
+    const controller = new AbortController();
+    void checkSession(controller.signal);
+    return () => controller.abort();
+  }, []);
+  function completeSignIn(authenticated?: User) {
+    if (authenticated) {
+      setLinkRequired(false);
+      setUser(authenticated);
+    } else {
+      setChecking(true);
+      void checkSession();
+    }
+  }
+
   useEffect(() => {
     if (!user) return;
     const controller = new AbortController();
@@ -180,16 +214,23 @@ export default function Home() {
       try {
         const options = { cache: "no-store" as const, signal: controller.signal };
         const [spacesResponse, messagesResponse] = await Promise.all([
-          fetch("/api/conversations", options),
+          fetch(selected ? "/api/conversations" : "/api/conversations?initial=1", options),
           selected ? fetch(`/api/messages?conversation_id=${encodeURIComponent(selected)}`, options) : Promise.resolve(null),
         ]);
         if (!spacesResponse.ok || (messagesResponse && !messagesResponse.ok)) throw new Error("SYNC_FAILED");
-        const spaces = await spacesResponse.json() as { conversations: Space[] };
+        const spaces = await spacesResponse.json() as {
+          conversations: Space[];
+          history?: { conversationId: string; messages: ChatMessage[] };
+        };
         const history = messagesResponse ? await messagesResponse.json() as { messages: ChatMessage[] } : null;
         if (controller.signal.aborted) return;
         setConversations(spaces.conversations);
         setSelected(current => current || spaces.conversations[0]?.id || "");
-        if (history) setMessages(history.messages);
+        if (!selected && spaces.history) {
+          initialHistory.current = spaces.history.conversationId;
+          setMessages(spaces.history.messages);
+        } else if (history) setMessages(history.messages);
+        if (history || spaces.history || !spaces.conversations.length) setHistoryLoading(false);
         setSyncError("");
       } catch {
         if (!controller.signal.aborted) setSyncError("Sync paused. Retrying…");
@@ -199,7 +240,10 @@ export default function Home() {
       }
     }
     const resume = () => { if (!document.hidden) void sync(); };
-    void sync();
+    if (selected && initialHistory.current === selected) {
+      initialHistory.current = "";
+      timer = setTimeout(() => void sync(), 3000);
+    } else void sync();
     window.addEventListener("focus", resume); window.addEventListener("online", resume); document.addEventListener("visibilitychange", resume);
     return () => {
       controller.abort(); clearTimeout(timer);
@@ -492,15 +536,28 @@ export default function Home() {
       setTxtConversion(null); refresh(); setNotice('Message converted to TXT.');
     });
   }
+  function openSettings(section: SettingsSection) {
+    setMobileNav(false);
+    setSettingsSection(section);
+    if (section === "account") setAccountVisited(true);
+    if (section === "sharing") setSharingTab(current => current ?? "links");
+  }
+  function closeSettings() {
+    setSettingsSection(null);
+    setAccountVisited(false);
+    setSharingTab(null);
+    setTransfersVisited(false);
+  }
   function openTransfers() {
     setTransfersVisited(true);
     setSharingTab("transfers");
+    setSettingsSection("sharing");
   }
   function openShare(attachment?: DownloadItem) {
     setFileViewer(null);
     setMedia(null);
     if (attachment) setShares({ attachments: [attachment] });
-    else setSharingTab("links");
+    else { setSharingTab("links"); setSettingsSection("sharing"); }
   }
   function fileSelection(message: ChatMessage) {
     const id = message.attachmentId;
@@ -584,7 +641,7 @@ export default function Home() {
   function saveAnnotation(event:FormEvent){event.preventDefault();if(!editing)return;void run(async()=>{await api({action:'annotate',messageId:editing.id,caption:editCaption,tags:editTags.split(',').map(t=>t.trim()).filter(Boolean)});setEditing(null);refresh();});}
   async function loadMore(){if(searchBusy)return;const generation=searchGeneration.current;setSearchBusy(true);try{const p=new URLSearchParams({q:query,type:filterType,tag:filterTag,offset:String(results.length)});const r=await fetch(`/api/organizer?${p}`,{cache:'no-store'});const data=await r.json() as {messages:ChatMessage[];hasMore:boolean;error?:string};if(!r.ok)throw new Error(data.error);if(generation!==searchGeneration.current)return;setResults(current=>[...current,...data.messages.filter(m=>!current.some(old=>old.id===m.id))]);setHasMore(data.hasMore);}catch(e){if(generation===searchGeneration.current)setSearchError(e instanceof Error?e.message:'Search failed.');}finally{if(generation===searchGeneration.current)setSearchBusy(false);}}
   if(checking)return <main className="loading-screen">Opening ChatHub…</main>;
-  if(!user)return <Login linkRequired={linkRequired}/>;
+  if(!user)return <Login linkRequired={linkRequired} onSignIn={completeSignIn}/>;
   const mediaFolder = active?.kind === 'picture' || active?.kind === 'video';
   const gallery = mediaFolder ? messages.filter(message => {
     const kind = filePreview(message.contentType)?.kind;
@@ -609,12 +666,12 @@ export default function Home() {
           <span className="workspace-avatar"><FolderUp/></span><span className="conversation-copy"><strong>Temporary Transfers</strong><small>Share large files</small></span>
         </button>{conversations.map(space=>{const Icon=icons[space.kind]??Inbox;return <button className={`conversation-row ${space.id===selected&&!searching?'selected':''}`} aria-current={space.id===selected&&!searching?'page':undefined} key={space.id} disabled={Boolean(upload)} onClick={()=>selectSpace(space.id)}><span className="workspace-avatar"><Icon/></span><span className="conversation-copy"><strong>{space.title}</strong><small>{space.kind==='default'?'Capture & run commands':space.kind==='archive'?'Existing saved content':'Organized content'}</small></span><span className="space-count">{space.count}</span></button>;})}</nav>}
       {section==='files'&&<div className="space-guide"><Terminal/><p>Capture in Inbox.<br/>Type <b>/</b> to organize or search.</p><small>Type spaces appear when you move content.</small></div>}
-      <div className="list-footer"><a className="chat-account-link" href={appPath("/account/")}><Settings2/> Account & security</a></div>
+      <div className="list-footer"><button type="button" className="chat-account-link" onClick={() => openSettings("account")}><Settings2/> Settings</button></div>
     </aside>
     <section className="chat-pane" onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrag} onPaste={paste}>
       {dragging && writable && !searching && <div className="file-drop-overlay"><Paperclip /> Drop files to attach</div>}
       <div className="files-pane-header">
-      <header className="chat-header"><button className="icon-button spaces-toggle" aria-label={chatCount ? `Open navigation · ${chatCount} unread` : "Open navigation"} onClick={()=>setMobileNav(true)}><Menu/>{chatCount>0&&<span className="mobile-unread"/>}</button><span className="workspace-avatar">{searching?<Search/>:<Inbox/>}</span><span className="chat-title"><strong>{searching?'Search all spaces':section==='chats'?(direct?.name ?? 'Chats'):(active?.title??'Loading…')}</strong><small>{syncError || (searching?'Find your saved content':section==='chats'?'Private conversations':writable?'Your capture space':'Saved content · no message input')}</small></span>{section==='files' && inbox && <button className="icon-button" aria-label="Manage sharing" title="Manage sharing" disabled={busy} onClick={() => openShare()}><LinkIcon/></button>}{section==='files'&&<button className="icon-button" aria-label={searching?'Close search':'Search all spaces'} onClick={()=>searching?setSearching(false):openSearch()}>{searching?<X/>:<Search/>}</button>}<a className="chat-account-link" href={appPath("/account/")} aria-label="Account & security"><Settings2/></a></header>
+      <header className="chat-header"><button className="icon-button spaces-toggle" aria-label={chatCount ? `Open navigation · ${chatCount} unread` : "Open navigation"} onClick={()=>setMobileNav(true)}><Menu/>{chatCount>0&&<span className="mobile-unread"/>}</button><span className="workspace-avatar">{searching?<Search/>:<Inbox/>}</span><span className="chat-title"><strong>{searching?'Search all spaces':section==='chats'?(direct?.name ?? 'Chats'):(active?.title??'Loading…')}</strong><small>{syncError || (searching?'Find your saved content':section==='chats'?'Private conversations':writable?'Your capture space':'Saved content · no message input')}</small></span>{section==='files' && inbox && <button className="icon-button" aria-label="Manage sharing" title="Manage sharing" disabled={busy} onClick={() => openShare()}><LinkIcon/></button>}{section==='files'&&<button className="icon-button" aria-label={searching?'Close search':'Search all spaces'} onClick={()=>searching?setSearching(false):openSearch()}>{searching?<X/>:<Search/>}</button>}<button type="button" className="icon-button" title="Settings" aria-label="Settings" onClick={() => openSettings("account")}><Settings2/></button></header>
       {section === 'files' && <div className="share-selection-bar">
         {selectingFiles ? <>
           <span className="file-selection-hint">Drag to select</span>
@@ -637,7 +694,8 @@ export default function Home() {
         {error&&(searching||!writable)&&!preview&&!editing&&!fileAction&&!textToDelete&&<p className="send-error" role="alert">{error}</p>}
         {section==='chats'&&!direct ? <div className="empty-space"><MessageCircle/><h1>Chats</h1><p>Add a friend to start a private conversation.</p><button className="account-action" onClick={()=>{setSocialError('');setFriendPanel(true);}}>Add a friend</button></div> : searching?<><form className="search-controls" onSubmit={e=>e.preventDefault()}><label>Search<input autoFocus value={query} onChange={e=>setQuery(e.target.value)} maxLength={300} placeholder="Messages, TXT content, captions or filenames"/></label><div className="search-filters"><label>Type<select value={filterType} onChange={e=>setFilterType(e.target.value)}><option value="">All types</option>{Object.entries(TYPE_LABELS).map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label><label>Custom tag<input value={filterTag} onChange={e=>setFilterTag(e.target.value)} maxLength={40} placeholder="e.g. work"/></label></div><small>Search also matches previous filenames and custom tags.</small></form>{searchError&&<p role="alert" className="send-error">{searchError}</p>}<p className="results-label" role="status">{searchBusy&&!results.length?'Searching…':`${results.length}${hasMore?'+':''} ${results.length===1&&!hasMore?'result':'results'}`}</p><div className="saved-stack">{results.map(message=>renderCard(message,()=>{selectSpace(message.conversationId);targetItem.current=message.id;follow.current=false;}))}</div>{hasMore&&<button className="account-action more-results" disabled={searchBusy} onClick={()=>void loadMore()}>{searchBusy?'Loading…':'Load more'}</button>}</>:<>
           {!messages.length && direct && <div className="empty-space"><MessageCircle/><h1>Start a conversation</h1><p>Send a message or attach a file.</p></div>}
-          {!messages.length&&!direct&&<div className="empty-space"><Inbox/><h1>{writable?'A little space for everything.':'Nothing here yet.'}</h1><p>{inInbox?'Drop a file, save a link or write a note. Organize it when you’re ready.':fileSpace?'Paste, drop or attach files here.':'Use /move in Inbox to collect content here.'}</p>{inInbox&&<button className="account-action" onClick={()=>setMenu(true)}>Explore commands</button>}</div>}
+          {!messages.length&&!direct&&historyLoading&&<p className="workspace-loading" role="status">{syncError || "Loading your workspace…"}</p>}
+          {!messages.length&&!direct&&!historyLoading&&<div className="empty-space"><Inbox/><h1>{writable?'A little space for everything.':'Nothing here yet.'}</h1><p>{inInbox?'Drop a file, save a link or write a note. Organize it when you’re ready.':fileSpace?'Paste, drop or attach files here.':'Use /move in Inbox to collect content here.'}</p>{inInbox&&<button className="account-action" onClick={()=>setMenu(true)}>Explore commands</button>}</div>}
           {gallery.length > 0 && <div className="media-grid">{[...gallery].reverse().map(message => <div className="selectable-media" key={message.id} id={`item-${message.id}`}>
             {fileSelection(message)}
             <MediaTile src={fileUrl(message.attachmentId!, true)} name={message.filename ?? 'Media'}
@@ -688,15 +746,32 @@ export default function Home() {
       {renderCard(media)}
     </Modal>}
     {fileViewer && <Modal title={fileViewer.name} close={()=>setFileViewer(null)}><FilePreview key={fileViewer.src} file={fileViewer}/>{previewActions(viewerMessage)}{error && <p className="send-error" role="alert">{error}</p>}</Modal>}
-    {sharingTab && <Modal title="Sharing management" wide close={() => {setSharingTab(null);setTransfersVisited(false);}}>
-      <nav className="sharing-navigation" aria-label="Sharing sections">
-        <button type="button" aria-pressed={sharingTab === "links"} onClick={() => setSharingTab("links")}><LinkIcon/> Sharing links</button>
-        <button type="button" aria-pressed={sharingTab === "transfers"} onClick={openTransfers}><FolderUp/> Temporary Transfers</button>
-      </nav>
-      <div hidden={sharingTab !== "links"}>
-        <ShareLinks spaces={destinations} destination={inbox?.id ?? ''}/>
+    {settingsSection && <Modal title="Settings" wide close={closeSettings}>
+      <div className="settings-layout">
+        <aside className="settings-sidebar">
+          <div className="settings-profile"><span className="brand-mark" aria-hidden="true">{user.displayName.trim().charAt(0).toUpperCase() || "C"}</span><div><strong>{user.displayName}</strong>{user.email !== user.displayName && <small>{user.email}</small>}</div></div>
+          <nav aria-label="Settings sections">
+            <button type="button" aria-pressed={settingsSection === "account"} onClick={() => openSettings("account")}><ShieldCheck/> Account & security</button>
+            <button type="button" aria-pressed={settingsSection === "sharing"} onClick={() => openSettings("sharing")}><LinkIcon/> Sharing</button>
+            <button type="button" aria-pressed={settingsSection === "about"} onClick={() => openSettings("about")}><Info/> About ChatHub</button>
+          </nav>
+        </aside>
+        <div className="settings-content">
+          {accountVisited && <div hidden={settingsSection !== "account"}><Suspense fallback={<p role="status">Loading account…</p>}><AccountSecurity/></Suspense></div>}
+          {settingsSection === "about" && <AboutChatHub/>}
+          {sharingTab && <section hidden={settingsSection !== "sharing"} className="settings-sharing">
+            <h2>Sharing management</h2>
+            <nav className="sharing-navigation" aria-label="Sharing sections">
+              <button type="button" aria-pressed={sharingTab === "links"} onClick={() => setSharingTab("links")}><LinkIcon/> Sharing links</button>
+              <button type="button" aria-pressed={sharingTab === "transfers"} onClick={openTransfers}><FolderUp/> Temporary Transfers</button>
+            </nav>
+            <div hidden={sharingTab !== "links"}>
+              <ShareLinks spaces={destinations} destination={inbox?.id ?? ''}/>
+            </div>
+            {transfersVisited && <div hidden={sharingTab !== "transfers"}><TemporaryTransfers/></div>}
+          </section>}
+        </div>
       </div>
-      {transfersVisited && <div hidden={sharingTab !== "transfers"}><TemporaryTransfers/></div>}
     </Modal>}
     {shares && <Modal title="Share download" close={() => setShares(null)}>
       <ShareLinks attachments={shares.attachments} spaces={destinations} destination={inbox?.id ?? ''}/>

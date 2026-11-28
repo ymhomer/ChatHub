@@ -58,6 +58,16 @@ test('actual built Worker accepts 2 MB and 10 MB multipart files with authentica
    const row=await db.prepare('SELECT object_key,bytes FROM attachments WHERE id=?').bind(saved.attachmentId).first();assert.equal(row.bytes,bytes);
    const bucket=await mf.getR2Bucket('BUCKET');assert.equal((await bucket.head(row.object_key)).size,bytes);
   }
+  const session = await mf.dispatchFetch(origin+'/api/me?basic=1',{headers:{Cookie:cookie}});
+  assert.equal(session.headers.get('cache-control'),'private, no-store');
+  const identity = await session.json();
+  assert.equal(identity.signedIn,true);
+  assert.equal(identity.user.email,'upload-test@example.test');
+  assert.equal('auth' in identity,false);
+  const initial = await mf.dispatchFetch(origin+'/api/conversations?initial=1',{headers:{Cookie:cookie}}).then(r=>r.json());
+  assert.equal(initial.history.conversationId,inbox);
+  assert.equal(initial.history.messages.filter(message=>message.attachmentId).length,2);
+  assert.equal((await mf.dispatchFetch(origin+'/api/conversations?initial=1')).status,401);
   const video = await db.prepare('SELECT id, object_key FROM attachments LIMIT 1').first();
   const filePath = origin + '/api/files/' + video.id;
   const preview = await mf.dispatchFetch(filePath + '?preview=1', {headers:{Cookie:cookie, Range:'bytes=10-19'}});

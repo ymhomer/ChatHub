@@ -1,7 +1,15 @@
-import { createPrivateSpace, listConversations, requireAppUser } from "@/lib/server/chat";
+import { createPrivateSpace, listConversations, listMessages, requireAppUser } from "@/lib/server/chat";
 
-export async function GET() {
-  try { const user = await requireAppUser(); return Response.json({ conversations: await listConversations(user.id) }, { headers: { "Cache-Control": "private, no-store" } }); }
+export async function GET(request: Request) {
+  try {
+    const user = await requireAppUser();
+    const conversations = await listConversations(user.id);
+    const first = conversations[0];
+    const history = first && new URL(request.url).searchParams.get("initial") === "1"
+      ? await listMessages(user.id, first.id).then(messages => ({ conversationId: first.id, messages })).catch(() => undefined)
+      : undefined;
+    return Response.json({ conversations, history }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   catch { return Response.json({ error: "Please sign in." }, { status: 401 }); }
 }
 
