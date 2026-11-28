@@ -278,3 +278,38 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
 .files-pane-header .file-selection-hint { margin-right: 0; }
 .file-selection-box { position: absolute; z-index: 3; pointer-events: none; border: 1px solid var(--teal); background: #358c6826; }
 @media (pointer: coarse) { .file-selection-hint { display: none; } }
+
+.sharing-dialog { width: min(760px, 100%); }
+.sharing-navigation { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.sharing-navigation button, .sharing-create summary { display: inline-flex; align-items: center; gap: 8px; color: var(--teal-dark); font-size: 13px; font-weight: 650; cursor: pointer; }
+.sharing-navigation button { padding: 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; background: transparent; }
+.sharing-navigation button[aria-pressed="true"] { border-bottom-color: var(--teal); background: #edf6f0; }
+.sharing-navigation svg, .sharing-create svg, .transfer-back svg, .share-selection-bar button svg { width: 16px; height: 16px; flex: none; }
+.sharing-create { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.sharing-create[open] .annotation-form { margin-top: 12px; }
+.sharing-registry { margin-top: 14px; }
+.sharing-registry h3 { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; color: var(--teal-dark); font-size: 14px; font-weight: 700; }
+.sharing-registry h3 span { padding: 1px 7px; border-radius: 8px; color: #426658; background: #edf6f0; font-size: 11px; }
+.sharing-table-wrap { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.sharing-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; text-align: left; }
+.sharing-table thead { background: #f2f8f4; color: #426658; }
+.sharing-table th, .sharing-table td { padding: 8px 10px; overflow-wrap: anywhere; }
+.sharing-table th:nth-child(2) { width: 30%; }
+.sharing-table th:last-child { width: 96px; text-align: right; }
+.sharing-table td { border-top: 1px solid var(--line); vertical-align: middle; }
+.sharing-table td strong { display: block; }
+.sharing-table td small { display: flex; gap: 4px; align-items: center; margin-top: 3px; color: #526b5d; }
+.sharing-table td small svg { width: 13px; height: 13px; }
+.sharing-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.sharing-danger { color: #a12e3d; }
+.sharing-danger:hover { background: #f9e8e9; }
+.sharing-result { display: flex; align-items: end; gap: 6px; }
+.sharing-result .share-url { flex: 1; min-width: 0; }
+.sharing-result input { min-width: 0; width: 100%; }
+.transfer-back, .share-selection-bar button { display: inline-flex; gap: 6px; align-items: center; justify-self: start; }
+@media (max-width: 480px) {
+  .sharing-dialog { padding: 14px; }
+  .sharing-table th, .sharing-table td { padding: 6px; font-size: 12px; }
+  .sharing-table th:last-child { width: 78px; }
+  .sharing-actions .icon-button { width: 32px; height: 36px; padding: 7px; }
+}

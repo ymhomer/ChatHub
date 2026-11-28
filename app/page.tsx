@@ -4,7 +4,7 @@ import { backendFetch as fetch, appPath } from "@/lib/site-urls";
 
 import { type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
-import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Copy, FileType, Pencil, Trash2, Share2, Terminal, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Film, Inbox, MessageCircle, Users, Link as LinkIcon, Menu, LoaderCircle, Paperclip, Search, SendHorizontal, Settings2, Copy, FileType, Pencil, Trash2, Share2, FolderUp, ListChecks, Terminal, X } from "lucide-react";
 import { uploadMessage, type UploadState } from "@/lib/upload";
 import { filePreview, fileUrl } from "@/lib/file-preview";
 import { FileDownload, FilePreview, MediaTile, type PreviewFile } from "@/components/file-preview";
@@ -33,17 +33,19 @@ const commands = [
   { text: '/clear', detail: 'Review and clear Inbox only.' },
 ];
 const icons = { default: Inbox, picture: ImageIcon, video: Film, url: LinkIcon, file: FileText, archive: Inbox };
-function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+function Modal({ title, children, close, wide }: { title: string; children: ReactNode; close: () => void; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>('input,button,textarea')?.focus();
     return () => previous?.focus();
   }, [title]);
-  return <div className="dialog-shade"><div ref={ref} className="organizer-dialog" role="dialog" aria-modal="true" aria-label={title} onKeyDown={e => {
+  return <div className="dialog-shade"><div ref={ref} className={wide ? "organizer-dialog sharing-dialog" : "organizer-dialog"} role="dialog" aria-modal="true" aria-label={title} onKeyDown={e => {
     if (e.key === 'Escape') close();
     if (e.key === 'Tab') {
-      const elements = ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea,a[href]');
+      const elements = Array.from(ref.current?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,a[href]',
+      ) ?? []).filter(element => element.getClientRects().length);
       if (!elements?.length) return;
       const first=elements[0],last=elements[elements.length-1];
       if (e.shiftKey && document.activeElement===first) { e.preventDefault(); last.focus(); }
@@ -135,8 +137,9 @@ export default function Home() {
   const [textToDelete, setTextToDelete] = useState<ChatMessage|null>(null);
   const [txtEditor, setTxtEditor] = useState<{ attachmentId: string; etag: string; text: string } | null>(null);
   const [txtConversion, setTxtConversion] = useState<ChatMessage|null>(null);
-  const [shares, setShares] = useState<{ attachments?: DownloadItem[] } | null>(null);
-  const [transfersOpen, setTransfersOpen] = useState(false);
+  const [shares, setShares] = useState<{ attachments: DownloadItem[] } | null>(null);
+  const [sharingTab, setSharingTab] = useState<"links" | "transfers" | null>(null);
+  const [transfersVisited, setTransfersVisited] = useState(false);
   const [selectingFiles, setSelectingFiles] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<DownloadItem[]>([]);
   const [viewerMessage, setViewerMessage] = useState<ChatMessage|null>(null);
@@ -489,8 +492,15 @@ export default function Home() {
       setTxtConversion(null); refresh(); setNotice('Message converted to TXT.');
     });
   }
+  function openTransfers() {
+    setTransfersVisited(true);
+    setSharingTab("transfers");
+  }
   function openShare(attachment?: DownloadItem) {
-    setFileViewer(null); setMedia(null); setShares({ attachments: attachment ? [attachment] : undefined });
+    setFileViewer(null);
+    setMedia(null);
+    if (attachment) setShares({ attachments: [attachment] });
+    else setSharingTab("links");
   }
   function fileSelection(message: ChatMessage) {
     const id = message.attachmentId;
@@ -509,9 +519,9 @@ export default function Home() {
   function previewActions(message: ChatMessage | null) {
     if (!message?.canManageFile || !message.attachmentId) return null;
     const attachment = { id: message.attachmentId, name: message.filename ?? 'File' };
-    return <div className="file-actions preview-extra">
-      {/\.txt$/i.test(attachment.name) && (message.bytes ?? 0) <= 65536 && <button disabled={busy} onClick={() => editText(message)}>Edit TXT</button>}
-      <button disabled={busy} onClick={() => openShare(attachment)}>Share download</button>
+    return <div className="sharing-actions preview-extra">
+      {/\.txt$/i.test(attachment.name) && (message.bytes ?? 0) <= 65536 && <button type="button" className="icon-button" title="Edit TXT" aria-label="Edit TXT" disabled={busy} onClick={() => editText(message)}><Pencil/></button>}
+      <button type="button" className="icon-button" title="Share download" aria-label="Share download" disabled={busy} onClick={() => openShare(attachment)}><Share2/></button>
     </div>;
   }
   function inspect(message: ChatMessage) {
@@ -595,8 +605,8 @@ export default function Home() {
           <span className="workspace-avatar"><MessageCircle/></span><span className="conversation-copy"><strong>{chat.name}</strong><small>{chat.summary ?? 'Start a conversation'}</small></span>{chat.unread>0&&<span className="space-count">{chat.unread}</span>}
         </button>)}
       </nav>: <nav className="conversation-scroll" aria-label="Spaces">
-        <button className="conversation-row" onClick={()=>{setMobileNav(false);setTransfersOpen(true);}}>
-          <span className="workspace-avatar"><Paperclip/></span><span className="conversation-copy"><strong>Temporary Transfers</strong><small>Share large files</small></span>
+        <button className="conversation-row" onClick={()=>{setMobileNav(false);openTransfers();}}>
+          <span className="workspace-avatar"><FolderUp/></span><span className="conversation-copy"><strong>Temporary Transfers</strong><small>Share large files</small></span>
         </button>{conversations.map(space=>{const Icon=icons[space.kind]??Inbox;return <button className={`conversation-row ${space.id===selected&&!searching?'selected':''}`} aria-current={space.id===selected&&!searching?'page':undefined} key={space.id} disabled={Boolean(upload)} onClick={()=>selectSpace(space.id)}><span className="workspace-avatar"><Icon/></span><span className="conversation-copy"><strong>{space.title}</strong><small>{space.kind==='default'?'Capture & run commands':space.kind==='archive'?'Existing saved content':'Organized content'}</small></span><span className="space-count">{space.count}</span></button>;})}</nav>}
       {section==='files'&&<div className="space-guide"><Terminal/><p>Capture in Inbox.<br/>Type <b>/</b> to organize or search.</p><small>Type spaces appear when you move content.</small></div>}
       <div className="list-footer"><a className="chat-account-link" href={appPath("/account/")}><Settings2/> Account & security</a></div>
@@ -604,17 +614,17 @@ export default function Home() {
     <section className="chat-pane" onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrag} onPaste={paste}>
       {dragging && writable && !searching && <div className="file-drop-overlay"><Paperclip /> Drop files to attach</div>}
       <div className="files-pane-header">
-      <header className="chat-header"><button className="icon-button spaces-toggle" aria-label={chatCount ? `Open navigation · ${chatCount} unread` : "Open navigation"} onClick={()=>setMobileNav(true)}><Menu/>{chatCount>0&&<span className="mobile-unread"/>}</button><span className="workspace-avatar">{searching?<Search/>:<Inbox/>}</span><span className="chat-title"><strong>{searching?'Search all spaces':section==='chats'?(direct?.name ?? 'Chats'):(active?.title??'Loading…')}</strong><small>{syncError || (searching?'Find your saved content':section==='chats'?'Private conversations':writable?'Your capture space':'Saved content · no message input')}</small></span>{section==='files' && inbox && <button className="icon-button" aria-label="Sharing links" title="Sharing links" disabled={busy} onClick={() => openShare()}><LinkIcon/></button>}{section==='files'&&<button className="icon-button" aria-label={searching?'Close search':'Search all spaces'} onClick={()=>searching?setSearching(false):openSearch()}>{searching?<X/>:<Search/>}</button>}<a className="chat-account-link" href={appPath("/account/")} aria-label="Account & security"><Settings2/></a></header>
+      <header className="chat-header"><button className="icon-button spaces-toggle" aria-label={chatCount ? `Open navigation · ${chatCount} unread` : "Open navigation"} onClick={()=>setMobileNav(true)}><Menu/>{chatCount>0&&<span className="mobile-unread"/>}</button><span className="workspace-avatar">{searching?<Search/>:<Inbox/>}</span><span className="chat-title"><strong>{searching?'Search all spaces':section==='chats'?(direct?.name ?? 'Chats'):(active?.title??'Loading…')}</strong><small>{syncError || (searching?'Find your saved content':section==='chats'?'Private conversations':writable?'Your capture space':'Saved content · no message input')}</small></span>{section==='files' && inbox && <button className="icon-button" aria-label="Manage sharing" title="Manage sharing" disabled={busy} onClick={() => openShare()}><LinkIcon/></button>}{section==='files'&&<button className="icon-button" aria-label={searching?'Close search':'Search all spaces'} onClick={()=>searching?setSearching(false):openSearch()}>{searching?<X/>:<Search/>}</button>}<a className="chat-account-link" href={appPath("/account/")} aria-label="Account & security"><Settings2/></a></header>
       {section === 'files' && <div className="share-selection-bar">
         {selectingFiles ? <>
           <span className="file-selection-hint">Drag to select</span>
           <span role="status">{selectedFiles.length} / {MAX_DOWNLOAD_FILES} selected</span>
           <button className="account-action" onClick={() => {setSelectingFiles(false);setSelectedFiles([]);}}>Cancel</button>
           <button className="account-action" disabled={busy || !selectedFiles.length}
-            onClick={() => setShares({ attachments: selectedFiles })}>Share selected</button>
+            onClick={() => setShares({ attachments: selectedFiles })}><Share2/> Share selected</button>
         </> : <>
-          <button className="account-action" onClick={() => setSelectingFiles(true)}>Select files</button>
-          <button className="account-action" onClick={() => setTransfersOpen(true)}>Temporary Transfers</button>
+          <button className="account-action" onClick={() => setSelectingFiles(true)}><ListChecks/> Select files</button>
+          <button className="account-action" onClick={() => openTransfers()}><FolderUp/> Temporary Transfers</button>
         </>}
       </div>}
       </div>
@@ -678,8 +688,17 @@ export default function Home() {
       {renderCard(media)}
     </Modal>}
     {fileViewer && <Modal title={fileViewer.name} close={()=>setFileViewer(null)}><FilePreview key={fileViewer.src} file={fileViewer}/>{previewActions(viewerMessage)}{error && <p className="send-error" role="alert">{error}</p>}</Modal>}
-    {transfersOpen && <Modal title="Temporary Transfers" close={() => setTransfersOpen(false)}><TemporaryTransfers/></Modal>}
-    {shares && <Modal title={shares.attachments ? 'Share download' : 'Sharing links'} close={() => setShares(null)}>
+    {sharingTab && <Modal title="Sharing management" wide close={() => {setSharingTab(null);setTransfersVisited(false);}}>
+      <nav className="sharing-navigation" aria-label="Sharing sections">
+        <button type="button" aria-pressed={sharingTab === "links"} onClick={() => setSharingTab("links")}><LinkIcon/> Sharing links</button>
+        <button type="button" aria-pressed={sharingTab === "transfers"} onClick={openTransfers}><FolderUp/> Temporary Transfers</button>
+      </nav>
+      <div hidden={sharingTab !== "links"}>
+        <ShareLinks spaces={destinations} destination={inbox?.id ?? ''}/>
+      </div>
+      {transfersVisited && <div hidden={sharingTab !== "transfers"}><TemporaryTransfers/></div>}
+    </Modal>}
+    {shares && <Modal title="Share download" close={() => setShares(null)}>
       <ShareLinks attachments={shares.attachments} spaces={destinations} destination={inbox?.id ?? ''}/>
     </Modal>}
     {textToDelete && <Modal title="Delete this message?" close={() => {if (!busy) {setTextToDelete(null); setError('');}}}>
