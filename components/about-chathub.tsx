@@ -21,6 +21,9 @@ export function AboutChatHub() {
         <li>Preview larger thumbnails and select files across the scrolling list.</li>
       </ul>
     </article>
-    <a href="https://github.com/ymhomer/ChatHub" target="_blank" rel="noreferrer">ChatHub on GitHub ↗</a>
+    <div className="settings-about-links">
+      <a href="https://github.com/ymhomer/ChatHub" target="_blank" rel="noreferrer">ChatHub on GitHub ↗</a>
+      <a href="https://github.com/ymhomer/ChatHub/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License ↗</a>
+    </div>
   </section>;
 }
