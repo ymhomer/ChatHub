@@ -1,9 +1,12 @@
 import { authMethods, getAppUser } from "@/lib/server/auth";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await getAppUser();
     if (!user) return Response.json({ signedIn: false });
+    if (new URL(request.url).searchParams.get("basic") === "1") {
+      return Response.json({ signedIn: true, user }, { headers: { "Cache-Control": "private, no-store" } });
+    }
     const methods = await authMethods();
     return Response.json({ signedIn: true, user, auth: { email: methods.email, hasPassword: methods.hasPassword, chatgptLinked: methods.chatgptLinked, passkeyCount: methods.passkeys.length } });
   } catch (error) {
