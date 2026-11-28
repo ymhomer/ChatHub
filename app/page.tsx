@@ -55,7 +55,11 @@ function MessageCard({ message, edit, open, search, inspect, manage, save, chat,
   const name = message.filename ?? 'Attachment';
   const createdAt = new Date(message.createdAt.endsWith('Z') || /[+-]\d\d:\d\d$/.test(message.createdAt) ? message.createdAt : message.createdAt.replace(' ','T')+'Z');
   const canEdit = !chat || message.canManageFile;
-  return <article className="saved-item" id={`item-${message.id}`}>
+  const timestamp = <time dateTime={message.createdAt} title={createdAt.toLocaleString('en-MY')}>
+    {createdAt.toLocaleString('en-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+  </time>;
+  const tags = <div className="item-tags">{message.typeTags.map(type=><span className="type-tag" key={type}>{TYPE_LABELS[type]}</span>)}{message.tags.map(tag=><button key={tag} onClick={()=>search(tag)}>#{tag}</button>)}</div>;
+  return <article className={message.attachmentId ? 'saved-item saved-file' : 'saved-item'} id={`item-${message.id}`}>
     {chat && <strong className="chat-sender">{message.senderName}</strong>}
     {open && <button className="source-link" onClick={open}>{message.spaceTitle} ↗</button>}
     {message.body && <p className="item-body">{message.body.split(/(https?:\/\/[^\s<>]+)/gi).map((part,i) => /^https?:\/\//i.test(part) ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</p>}
@@ -64,8 +68,16 @@ function MessageCard({ message, edit, open, search, inspect, manage, save, chat,
       <button type="button" className="file-card" onClick={inspect} aria-label={`Preview ${name}`} title={name}>
         <FileThumbnail src={fileUrl(message.attachmentId, true)} kind={filePreview(message.contentType, name)?.kind}
           bytes={message.bytes ?? 0} newest={createdAt.getTime()} />
-        <span className="file-text"><strong>{name}</strong><small>{((message.bytes ?? 0)/1024/1024).toFixed(2)} MB</small></span>
       </button>
+      <div className="file-text">
+        <strong title={name}>{name}</strong>
+        <div className="file-meta">
+          <small>{((message.bytes ?? 0)/1024/1024).toFixed(2)} MB</small>
+          {timestamp}
+          {tags}
+        </div>
+        {message.caption && <p className="item-caption">{message.caption}</p>}
+      </div>
       <div className="file-row-actions">
         <FileDownload src={fileUrl(message.attachmentId)} name={name} iconOnly />
         {message.canManageFile && <>
@@ -82,9 +94,11 @@ function MessageCard({ message, edit, open, search, inspect, manage, save, chat,
       {asText && <button onClick={asText}>Convert to TXT</button>}
       {deleteText && <button onClick={deleteText}>Delete</button>}
     </div>}
-    {message.caption && <p className="item-caption">{message.caption}</p>}
-    <div className="item-tags">{message.typeTags.map(type=><span className="type-tag" key={type}>{TYPE_LABELS[type]}</span>)}{message.tags.map(tag=><button key={tag} onClick={()=>search(tag)}>#{tag}</button>)}</div>
-    <footer className="item-footer"><time dateTime={message.createdAt}>{createdAt.toLocaleString('en-MY')}</time>{!message.attachmentId && canEdit && <button aria-label="Edit caption and tags" onClick={edit}><Settings2 /> Caption & tags</button>}</footer>
+    {!message.attachmentId && <>
+      {message.caption && <p className="item-caption">{message.caption}</p>}
+      {tags}
+      <footer className="item-footer">{timestamp}{canEdit && <button aria-label="Edit caption and tags" onClick={edit}><Settings2 /> Caption & tags</button>}</footer>
+    </>}
   </article>;
 }
 
