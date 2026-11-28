@@ -3,6 +3,7 @@
 import { backendFetch as fetch, backendPath } from "@/lib/site-urls";
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, ArrowRight, Check, Copy, FolderPlus, Link2Off, Trash2 } from 'lucide-react';
 import { MAX_TRANSFER_FILE, PART_BYTES, type TransferFolder } from '@/lib/transfers';
 
 async function request<T>(path = '', init?: RequestInit): Promise<T> {
@@ -30,12 +31,33 @@ export function TemporaryTransfers() {
   const [busy,setBusy] = useState(false);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
-  const [copied,setCopied] = useState(false);
+  const [copied,setCopied] = useState('');
   const [confirm,setConfirm] = useState(false);
   const [progress,setProgress] = useState<{name:string;bytes:number;total:number}>();
   const active = useRef<AbortController|null>(null);
   const folder = folders.find(item=>item.id===selected);
-  const link = folder?.token ? new URL(backendPath('/transfer/'+folder.token),window.location.origin).href : '';
+  const link = folder?.token ? transferUrl(folder.token) : '';
+
+  function transferUrl(token: string) {
+    return new URL(backendPath('/transfer/' + token), window.location.origin).href;
+  }
+  function openFolder(id: string) {
+    setSelected(id);
+    setConfirm(false);
+    setCopied('');
+    setError('');
+  }
+  async function copyFolder(item: TransferFolder) {
+    if (!item.token) return;
+    try {
+      await navigator.clipboard.writeText(transferUrl(item.token));
+      setCopied(item.id);
+      setError('');
+    } catch {
+      openFolder(item.id);
+      setError('Select the download link to copy it.');
+    }
+  }
 
   async function refresh(signal?: AbortSignal) {
     const result = await request<{folders:TransferFolder[]}>('',{signal});
@@ -58,7 +80,7 @@ export function TemporaryTransfers() {
   async function perform(action: (signal:AbortSignal)=>Promise<void>) {
     if (active.current) return;
     const controller = new AbortController();
-    active.current = controller; setBusy(true); setCopied(false); setError('');
+    active.current = controller; setBusy(true); setCopied(''); setError('');
     try {
       await action(controller.signal);
     } catch (error) {
@@ -124,16 +146,34 @@ export function TemporaryTransfers() {
     {error && <p className="send-error" role="alert">{error}</p>}
     {loading && <p role="status">Loading transfers…</p>}
     {!folder ? <>
-      <form className="annotation-form" onSubmit={create}>
-        <label>Folder name<input placeholder="e.g. Video handoff" required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
-        <button className="auth-submit" disabled={busy || !name.trim()}>Create temporary folder</button>
-      </form>
-      <div className="share-list">{folders.map(item=><div className="share-row" key={item.id}>
-        <button className="account-action" disabled={busy} onClick={()=>{setSelected(item.id);setConfirm(false);setCopied(false);setError('');}}>{item.name}</button>
-        <small>{item.files.length} files · {item.expires ? 'Expires '+formatDate(item.expires) : 'Draft'}</small>
-      </div>)}</div>
+      <details className="sharing-create">
+        <summary><FolderPlus/> New temporary folder</summary>
+        <form className="annotation-form" onSubmit={create}>
+          <label>Folder name<input placeholder="e.g. Video handoff" required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
+          <button className="auth-submit" disabled={busy || !name.trim()}>Create temporary folder</button>
+        </form>
+      </details>
+      <section className="sharing-registry" aria-label="Temporary transfer folders">
+        <h3>Transfer folders <span>{folders.length}</span></h3>
+        {!loading && !error && !folders.length && <p>No temporary transfers.</p>}
+        {folders.length > 0 && <div className="sharing-table-wrap">
+          <table className="sharing-table">
+            <thead><tr><th scope="col">Folder</th><th scope="col">Expires</th><th scope="col">Actions</th></tr></thead>
+            <tbody>{folders.map(item => <tr key={item.id}>
+              <td><strong>{item.name}</strong><small>{item.token ? 'Published' : 'Draft'} · {item.files.length} {item.files.length === 1 ? 'file' : 'files'}</small></td>
+              <td>{item.expires ? <time dateTime={new Date(item.expires).toISOString()}>{formatDate(item.expires)}</time> : '—'}</td>
+              <td><div className="sharing-actions">
+                {item.token && <button type="button" className="icon-button" disabled={busy} title="Copy link" aria-label={`Copy link for ${item.name}`} onClick={() => void copyFolder(item)}>
+                  {copied === item.id ? <Check/> : <Copy/>}
+                </button>}
+                <button type="button" className="icon-button" disabled={busy} title="Open folder" aria-label={`Open ${item.name}`} onClick={() => openFolder(item.id)}><ArrowRight/></button>
+              </div></td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+      </section>
     </> : <>
-      <button className="account-action" disabled={busy} onClick={()=>{setSelected('');setConfirm(false);setError('');}}>Back to transfers</button>
+      <button type="button" className="account-action transfer-back" disabled={busy} onClick={()=>openFolder('')}><ArrowLeft/> Back to transfers</button>
       <h3>{folder.name}</h3>
       {!link && <div className="transfer-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();upload(Array.from(e.dataTransfer.files));}}>
         <label>Choose or drop files<input type="file" multiple disabled={busy} onChange={e=>{upload(Array.from(e.target.files ?? []));e.target.value='';}}/></label>
@@ -148,8 +188,12 @@ export function TemporaryTransfers() {
       </li>)}</ul>
       {link ? <div className="annotation-form">
         <p>Expires {formatDate(folder.expires!)}</p>
-        <label>Download link<input readOnly value={link} onFocus={e=>e.target.select()}/></label>
-        <button className="account-action" onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopied(true);}catch{setError('Select the download link to copy it.');}}}>{copied?'Copied':'Copy link'}</button>
+        <div className="sharing-result">
+          <label className="share-url">Download link<input readOnly value={link} onFocus={e=>e.target.select()}/></label>
+          <button type="button" className="icon-button" title="Copy link" aria-label="Copy download link" onClick={() => void copyFolder(folder)}>
+            {copied === folder.id ? <Check/> : <Copy/>}
+          </button>
+        </div>
       </div> : <form className="annotation-form" onSubmit={e=>{e.preventDefault();void perform(signal=>post({action:'publish',id:folder.id,minutes},signal));}}>
         <label>Expires after sharing<select value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>
           <option value={15}>15 minutes</option><option value={60}>1 hour</option><option value={1440}>24 hours</option>
@@ -159,7 +203,10 @@ export function TemporaryTransfers() {
       {confirm ? <div className="file-actions">
         <button disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button>
         <button disabled={busy} onClick={()=>void perform(async signal=>{await post({action:'close',id:folder.id},signal);setSelected('');setConfirm(false);})}>Confirm {link?'revoke':'discard'}</button>
-      </div> : <button className="account-action" disabled={busy} onClick={()=>setConfirm(true)}>{link?'Revoke and remove folder':'Discard draft'}</button>}
+      </div> : <button type="button" className="account-action transfer-back sharing-danger" disabled={busy} onClick={()=>setConfirm(true)}>
+        {link ? <Link2Off/> : <Trash2/>}{link ? 'Revoke and remove folder' : 'Discard draft'}
+      </button>}
     </>}
+    <span className="sr-only" role="status">{copied && 'Link copied.'}</span>
   </div>;
 }
