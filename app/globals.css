@@ -335,8 +335,9 @@ button:focus-visible,a:focus-visible { outline:3px solid #69b599; outline-offset
 .settings-release { padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; }
 .settings-release h4 { margin: 0; font-size: 14px; font-weight: 700; }
 .settings-release ul { padding-inline-start: 18px; margin: 4px 0 0; list-style: disc; }
-.settings-release time, .settings-about > a { font-size: 12px; color: #426658; }
-.settings-about > a { text-decoration: underline; }
+.settings-release time, .settings-about-links a { font-size: 12px; color: #426658; }
+.settings-about-links a { text-decoration: underline; }
+.settings-about-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .workspace-loading { margin: 24px auto; color: #53645c; text-align: center; font-size: 13px; }
 @media (max-width: 640px) {
   .settings-layout { grid-template-columns: minmax(0, 1fr); }
